@@ -3,8 +3,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "clofit.up.railway.app/api/:path*" },
-    { "source": "/health", "destination": "clofit.up.railway.app/health" },
+    { "source": "/api/:path*", "destination": "https://clofit.up.railway.app/api/:path*" },
+    { "source": "/health", "destination": "https://clofit.up.railway.app/health" },
     { "source": "/:path((?!api/|assets/|images/|uploads/|.*\\.[^/]+$).*)", "destination": "/index.html" }
   ]
 }
