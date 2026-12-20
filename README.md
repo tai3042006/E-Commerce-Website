@@ -1,43 +1,43 @@
 # CloFit
 
-CloFit dùng React và Vite cho giao diện, Java 21 và Spring Boot cho API, cùng MySQL để lưu dữ liệu. API Java dùng các model và factory trong `Website/src/main/java/com/clofit/backend`. Thư mục `Website/server` lưu backend Express cũ để đối chiếu.
+CloFit uses React and Vite for the frontend, Java 21 and Spring Boot for the API, and MySQL for data storage. The Java API uses the models and factories in `Website/src/main/java/com/clofit/backend`. The `Website/server` directory keeps the old Express backend for reference.
 
-## Chạy trên máy local
+## Run locally
 
-1. Cài Java 21, Maven, Node.js 22.12 trở lên và mở MySQL hoặc MariaDB. Chạy các lệnh từ thư mục `Website`.
-2. Trong PowerShell, đặt các biến cần thiết trước khi chạy backend. Mặc định Java dùng `127.0.0.1:3306`, database `clofit`, người dùng `root` và mật khẩu rỗng. Danh sách biến có trong `.env.example`. Spring Boot đọc biến từ môi trường của tiến trình.
-3. Chạy `mvn package` rồi `java -jar target/clofit-api-1.0.0.jar`. Mở `http://localhost:4000/health` để kiểm tra API.
-4. Trong terminal khác, chạy `npm ci` và `npm run dev`. Mở `http://localhost:8080`.
+1. Install Java 21, Maven and Node.js 22.12 or later, and start MySQL or MariaDB. Run all commands from the `Website` directory.
+2. In PowerShell, set the required environment variables before starting the backend. By default, Java uses `127.0.0.1:3306`, database `clofit`, user `root` and an empty password. The full list of variables is in `.env.example`. Spring Boot reads variables from the process environment.
+3. Run `mvn package`, then `java -jar target/clofit-api-1.0.0.jar`. Open `http://localhost:4000/health` to check the API.
+4. In another terminal, run `npm ci` and `npm run dev`. Open `http://localhost:8080`.
 
-Dùng `ADMIN_EMAIL` và `ADMIN_PASSWORD` để tạo tài khoản admin khi khởi động lần đầu. Đăng ký tài khoản khách tại `/signup`. Lần chạy đầu có thể nạp danh mục mẫu. Đặt `SEED_CATALOG=false` nếu muốn nhập sản phẩm của cửa hàng từ trang admin.
+Use `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the admin account on first startup. Register customer accounts at `/signup`. The first run can load a sample catalog. Set `SEED_CATALOG=false` if you want to enter your store's products from the admin page.
 
-Có thể dùng `docker compose up --build` để chạy MySQL, API Java và frontend local. Compose đưa cổng MySQL ra local tại `3307`.
+You can also run `docker compose up --build` to start MySQL, the Java API and the frontend locally. Compose exposes the MySQL port locally at `3307`.
 
-## Triển khai frontend lên Vercel
+## Deploy the frontend to Vercel
 
-1. Triển khai Dockerfile trong `Website` lên dịch vụ chạy container Java. Cấu hình MySQL trên dịch vụ đó với `JDBC_DATABASE_URL`, `DB_USER`, `DB_PASSWORD` và cấu hình TLS theo nhà cung cấp. Dùng một database riêng cho môi trường production. Kiểm tra endpoint HTTPS `/health` trước khi nối frontend.
-2. Import repo vào Vercel. Đặt **Root Directory** là `Website` và **Framework Preset** là Vite. Trong Environment Variables, đặt `JAVA_API_URL` bằng origin HTTPS của Java, ví dụ `https://api.example.com`. Không thêm `/api` vào cuối origin.
-3. Deploy. `vercel.ts` chuyển tiếp `/api/*` và `/health` đến Java. Các route React như `/checkout` và `/account` mở trực tiếp được qua cấu hình SPA.
-4. Mở `/health` trên domain Vercel. Sau đó kiểm tra đăng ký, đăng nhập, tải danh mục và quay lại checkout bằng một link trực tiếp.
+1. Deploy the Dockerfile in `Website` to a service that runs Java containers. Configure MySQL on that service with `JDBC_DATABASE_URL`, `DB_USER`, `DB_PASSWORD` and the TLS settings required by your provider. Use a separate database for production. Check the HTTPS `/health` endpoint before connecting the frontend.
+2. Import the repo into Vercel. Set **Root Directory** to `Website` and **Framework Preset** to Vite. In Environment Variables, set `JAVA_API_URL` to the HTTPS origin of the Java service, for example `https://api.example.com`. Do not add `/api` to the end of the origin.
+3. Deploy. `vercel.ts` forwards `/api/*` and `/health` to Java. React routes such as `/checkout` and `/account` can be opened directly thanks to the SPA configuration.
+4. Open `/health` on the Vercel domain. Then test sign-up, login, catalog loading, and returning to checkout through a direct link.
 
-## Kết nối VietQR qua payOS
+## Connect VietQR through payOS
 
-Đặt các biến sau trong dịch vụ **Java**.
+Set the following variables on the **Java** service.
 
-| Biến | Giá trị |
+| Variable | Value |
 |---|---|
-| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Thông tin của kênh nhận tiền payOS |
-| `STORE_URL` | Origin HTTPS của frontend Vercel hoặc domain cửa hàng |
-| `USD_VND_RATE` | Tỷ giá VND trên 1 USD do cửa hàng cấu hình. Danh mục hiện niêm yết USD và mã VietQR nhận VND. |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Credentials of your payOS payment channel |
+| `STORE_URL` | HTTPS origin of the Vercel frontend or the store's domain |
+| `USD_VND_RATE` | VND per 1 USD, configured by the store. The catalog is currently priced in USD, while VietQR codes receive VND. |
 
-Trong dashboard payOS, đăng ký webhook `https://<domain-java>/api/payments/payos/webhook`. API đọc giá từ MySQL, tính tổng đơn, lưu số tiền VND cố định và tạo QR. Checkout chỉ xác nhận thanh toán khi Java đối chiếu số tiền, mã đơn, mã thanh toán và trạng thái với payOS. Các lần gửi lại webhook chỉ ghi nhận một giao dịch.
+In the payOS dashboard, register the webhook `https://<java-domain>/api/payments/payos/webhook`. The API reads prices from MySQL, calculates the order total, stores a fixed VND amount and creates the QR code. Checkout confirms payment only when Java verifies the amount, order code, payment code and status with payOS. Webhook retries record only one transaction.
 
-Điểm tích hợp nằm tại `PayOsClient.java`. Các route tạo và tra cứu link cùng webhook nằm tại `PaymentApi.java`. Đổi cổng thanh toán ở hai file này. Các trang frontend tiếp tục gọi `/api/orders/{id}/payment`.
+The integration point is `PayOsClient.java`. The routes that create and look up payment links, and the webhook, are in `PaymentApi.java`. To change payment gateways, edit these two files. The frontend pages keep calling `/api/orders/{id}/payment`.
 
-Để dùng chức năng quên mật khẩu, khai báo SMTP bằng các biến `SPRING_MAIL_*` và `MAIL_FROM` trong `.env.example`.
+To use the forgot-password feature, configure SMTP with the `SPRING_MAIL_*` variables and `MAIL_FROM` listed in `.env.example`.
 
-## Kiểm tra
+## Verification
 
 - Frontend: `npm run build`, `npm run lint`, `npm test`.
-- Backend: `mvn package` và `GET /health`.
-- Sau khi cấu hình kênh thanh toán, kiểm tra một giao dịch thật do chủ cửa hàng thực hiện và xác nhận webhook đã ghi nhận đủ tiền trước khi mở checkout cho khách.
+- Backend: `mvn package` and `GET /health`.
+- After configuring the payment channel, test a real transaction made by the store owner and confirm that the webhook recorded the full amount before opening checkout to customers.
